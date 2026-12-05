@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}WardWatch - ward staff login{% endblock %}
+{% block content %}
+<main class="wrap" style="max-width:460px;padding-top:70px">
+<form class="card" method="post" action="/staff/login">
+<h2>Ward staff login</h2><p class="sub">Sign in to view and update citizen reports.</p>
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+<label for="password">Password</label>
+<input id="password" type="password" name="password" autofocus required style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--field);color:var(--ink)">
+<button type="submit" class="go">Log in</button>
+<p class="sub" style="margin-top:14px;font-size:.9rem">Demo password: <b>ward123</b></p>
+</form></main>{% endblock %}

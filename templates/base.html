@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}WardWatch - AI pothole reporting{% endblock %}</title>
+<link rel="manifest" href="/static/manifest.webmanifest"><meta name="theme-color" content="#15171a">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<style>
+:root{--signal:#f5c518;--red:#d23b2f;--amber:#e07b12;--green:#2f8a4a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 "Segoe UI","Nirmala UI",system-ui,sans-serif;color:var(--ink)}
+body.light{--paper:#fff;--ink:#17191c;--mute:#5d6168;--line:#d8d5cc;--field:#fff;--chip:#dcd9d0;background:#eceae4}
+body.dark{--paper:rgba(20,22,26,.68);--ink:#f3f4f6;--mute:#aeb2b9;--line:rgba(255,255,255,.16);--field:rgba(255,255,255,.08);--chip:rgba(255,255,255,.1);background:#15171a}
+body.dark:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(21,23,26,.92),rgba(21,23,26,.5) 55%,rgba(21,23,26,.25))}
+#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-2;display:block}
+a{color:inherit}.wrap{max-width:1080px;margin:auto;padding:0 22px}
+nav{background:rgba(15,17,20,.82);color:#fff;border-bottom:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+nav .wrap{display:flex;justify-content:space-between;align-items:center;height:62px}
+.logo{font:700 1.35rem Georgia,serif;text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo i{width:14px;height:14px;background:var(--signal);border-radius:50%;box-shadow:0 0 0 4px rgba(245,197,24,.25)}
+.links a{color:#c9ccd1;text-decoration:none;margin-left:20px;font-size:.95rem}.links a:hover{color:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:26px;margin-bottom:20px;color:var(--ink)}
+.dark .card,.dark .stat{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.light .card{box-shadow:0 10px 30px rgba(20,22,26,.08)}
+h2{font:700 1.45rem Georgia,serif;margin:0 0 6px}.sub{color:var(--mute);margin:0 0 16px}
+label{display:block;font-weight:600;margin:14px 0 5px;font-size:.95rem}
+input[type=text],select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--field);color:var(--ink)}
+.light input[type=text],.light select,.light textarea{border-color:#b9b6ac}
+select option{color:#17191c;background:#fff}
+::placeholder{color:var(--mute);opacity:1}
+button,.btn{background:var(--signal);color:#111;border:0;border-radius:12px;padding:13px 24px;font:700 1rem inherit;cursor:pointer;text-decoration:none;display:inline-block;margin-top:16px}
+button:hover,.btn:hover{filter:brightness(.95)}button:disabled{opacity:.4;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink);padding:11px 22px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.viewfinder:focus-within{outline:3px solid #6aa7ff;outline-offset:2px}
+.vh{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+/* home */
+.home{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;min-height:calc(100vh - 150px);padding-top:28px;padding-bottom:28px}
+.kicker{color:var(--signal);font-weight:700;letter-spacing:.14em;font-size:.78rem;text-transform:uppercase}
+.home h1{font:700 clamp(2.2rem,5vw,3.6rem)/1.08 Georgia,serif;margin:10px 0 16px;color:#fff}
+.home .lead{color:#c9ccd2;font-size:1.1rem;max-width:46ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.chips span{border:1px solid rgba(255,255,255,.22);padding:4px 13px;border-radius:99px;font-size:.85rem;color:#e1e3e7}
+.viewfinder{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;border-radius:14px;background:rgba(0,0,0,.4);cursor:pointer;overflow:hidden;text-align:center;margin:0;font-weight:400}
+.viewfinder:hover{background:rgba(0,0,0,.3)}
+.cn{position:absolute;width:30px;height:30px;border:3px solid var(--signal);z-index:2}
+.cn.a{top:10px;left:10px;border-right:0;border-bottom:0}.cn.b{top:10px;right:10px;border-left:0;border-bottom:0}
+.cn.c{bottom:10px;left:10px;border-right:0;border-top:0}.cn.d{bottom:10px;right:10px;border-left:0;border-top:0}
+.vf-empty b{display:block;font-size:1.15rem}.vf-empty small{color:var(--mute)}.vf-empty svg{width:46px;height:46px;stroke:var(--signal);fill:none;stroke-width:1.6;margin-bottom:8px}
+#prev{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#beam{position:absolute;left:0;right:0;height:3px;background:var(--signal);box-shadow:0 0 18px var(--signal);top:0;display:none;z-index:2;animation:beam 2.4s linear infinite}
+@keyframes beam{0%{top:0}50%{top:calc(100% - 3px)}100%{top:0}}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px}
+.seg input{position:absolute;opacity:0}
+.seg label{margin:0;text-align:center;padding:9px;border-radius:10px;background:var(--chip);cursor:pointer;font-weight:600}
+.seg input:checked+label{background:var(--signal);color:#111}.seg input:focus-visible+label{outline:3px solid #6aa7ff}
+.row{display:flex;gap:8px;align-items:center;margin-top:12px}.row input{flex:1}.row button{margin:0;padding:11px 16px;white-space:nowrap}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;font-weight:600;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#map,#smap{height:240px;border-radius:12px;border:1px solid var(--line);margin-top:8px}#smap{height:380px}
+.go{width:100%;font-size:1.05rem}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 10px}
+.step{border-top:3px solid var(--signal);padding-top:10px}.step b{display:block;font:700 1rem Georgia,serif}.step span{color:var(--mute);font-size:.9rem}
+/* review / done / track */
+.bar{display:flex;gap:6px;margin:24px 0 18px;font-size:.88rem;font-weight:600}
+.bar div{flex:1;padding:8px 10px;border-radius:9px;background:var(--chip);color:var(--mute)}.bar .on{background:#fff;color:#111}.bar .done{background:var(--signal);color:#111}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink)}.stat small{color:var(--mute);display:block}.stat b{font:700 1.8rem Georgia,serif}
+.High{color:#ff6b5e}.Medium{color:#ff9a3d}.Low{color:#4cc16e}.light .High{color:var(--red)}.light .Medium{color:var(--amber)}.light .Low{color:var(--green)}
+.meter{display:flex;gap:6px;margin:6px 0 2px}.meter i{flex:1;height:10px;border-radius:5px;background:var(--chip)}
+.meter i.a{background:var(--green)}.meter i.b{background:var(--amber)}.meter i.c{background:var(--red)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cmp figure{margin:0}.cmp img{width:100%;border-radius:12px;border:1px solid var(--line)}.cmp figcaption{font-weight:600;margin-bottom:6px}
+textarea{min-height:330px;line-height:1.6}
+.note,.warn,.err{color:#17191c;padding:12px 16px;border-radius:8px;margin:14px 0}
+.note{background:#fff6d1;border-left:5px solid var(--signal)}.warn{background:#ffe9d2;border-left:5px solid var(--amber)}.err{background:#fde6e3;border-left:5px solid var(--red)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.actions form{display:inline}
+.tid{font:700 2.6rem Georgia,serif;letter-spacing:2px;background:#000;color:var(--signal);display:inline-block;padding:8px 26px;border-radius:12px;margin:8px 0}
+.tl{display:flex;margin:18px 0}.tl div{flex:1;text-align:center;padding:10px 4px;background:var(--chip);color:var(--mute);font-weight:600;border-right:3px solid transparent}
+.tl .d{background:var(--signal);color:#111}.tl .c{background:#fff;color:#111}
+/* staff */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:18px 0}
+.charts{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:16px}.charts .card{margin:0}.charts canvas{max-height:220px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.rep{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 22px rgba(20,22,26,.07);color:var(--ink)}
+.rep img{width:100%;height:180px;object-fit:cover;display:block}.rep div{padding:14px 16px}
+.rep h3{margin:4px 0 2px;font-size:1.05rem}.rep p{margin:0 0 6px;color:var(--mute);font-size:.9rem}
+.tag{display:inline-block;color:#fff;font-weight:700;font-size:.8rem;padding:2px 12px;border-radius:99px;background:#777;margin-right:6px}
+.tag.High{background:var(--red);color:#fff}.tag.Medium{background:var(--amber);color:#fff}.tag.Low{background:var(--green);color:#fff}.tag.s{background:var(--chip);color:var(--ink)}
+footer{color:var(--mute);padding:26px 0;margin-top:30px;font-size:.88rem}.light footer{background:#15171a;color:#9a9ea5}footer b{color:#fff}.dark footer b{color:#fff}
+@media(max-width:860px){.home{grid-template-columns:1fr;gap:24px;min-height:0}.two,.cmp,.charts{grid-template-columns:1fr}.steps,.stats,.kpis{grid-template-columns:1fr 1fr}.bar{font-size:.75rem}.links a{margin-left:12px}}
+@media(prefers-reduced-motion:reduce){ #beam{animation:none;top:50%}*{scroll-behavior:auto}}
+</style>
+{% block head %}{% endblock %}
+</head><body class="{% block bc %}dark{% endblock %}">
+{% block scene %}
+<canvas id="bg3d" aria-hidden="true"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){try{
+var cv=document.getElementById('bg3d');if(!window.THREE||!cv)return;
+var R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+var S=new THREE.Scene();S.fog=new THREE.Fog(0x15171a,10,46);
+var C=new THREE.PerspectiveCamera(58,1,0.1,100);C.position.set(0,2.1,6.5);C.lookAt(0,0,-7);
+S.add(new THREE.AmbientLight(0x8890a0,0.9));var dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(3,6,4);S.add(dl);
+var road=new THREE.Mesh(new THREE.PlaneGeometry(9,90),new THREE.MeshStandardMaterial({color:0x2b2e33,roughness:.95}));road.rotation.x=-Math.PI/2;road.position.z=-35;S.add(road);
+[-4.2,4.2].forEach(function(x){var e=new THREE.Mesh(new THREE.PlaneGeometry(.12,90),new THREE.MeshBasicMaterial({color:0xcfcfcf}));e.rotation.x=-Math.PI/2;e.position.set(x,.01,-35);S.add(e);});
+var dashes=[];for(var i=0;i<24;i++){var d=new THREE.Mesh(new THREE.PlaneGeometry(.18,1.4),new THREE.MeshBasicMaterial({color:0xf5c518}));d.rotation.x=-Math.PI/2;d.position.set(0,.012,6-i*3.6);S.add(d);dashes.push(d);}
+var holes=[];
+function mk(x,z,s){var g=new THREE.Group();
+ var rim=new THREE.Mesh(new THREE.CircleGeometry(s*1.12,36),new THREE.MeshBasicMaterial({color:0x4a4d52}));
+ var hole=new THREE.Mesh(new THREE.CircleGeometry(s,36),new THREE.MeshBasicMaterial({color:0x050506}));
+ rim.rotation.x=hole.rotation.x=-Math.PI/2;rim.position.y=.014;hole.position.y=.02;
+ var box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s*2.5,.6,s*2.5)),new THREE.LineBasicMaterial({color:0xff3b30}));
+ box.position.y=.3;g.add(rim);g.add(hole);g.add(box);g.position.set(x,0,z);g.userData={box:box};S.add(g);holes.push(g);}
+mk(-1.4,-6,.7);mk(1.6,-16,.9);mk(-.4,-27,.6);mk(2.0,-36,.8);
+var scan=new THREE.Mesh(new THREE.PlaneGeometry(9,.3),new THREE.MeshBasicMaterial({color:0xf5c518,transparent:true,opacity:.35}));scan.rotation.x=-Math.PI/2;scan.position.y=.03;S.add(scan);
+var mx=0,reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+addEventListener('mousemove',function(e){mx=(e.clientX/innerWidth-.5)*2;});
+function size(){R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+function frame(t){
+ dashes.forEach(function(d){d.position.z+=.06;if(d.position.z>7)d.position.z-=86.4;});
+ holes.forEach(function(g){g.position.z+=.06;if(g.position.z>7){g.position.z-=48;g.position.x=(Math.random()-.5)*6;}
+  var z=g.position.z;g.userData.box.visible=z>-32&&z<3;g.userData.box.scale.setScalar(1+.05*Math.sin(t/160));});
+ scan.position.z=-14+16*Math.sin(t/1400);
+ C.position.x+=(mx*1.2-C.position.x)*.04;C.lookAt(0,0,-7);R.render(S,C);
+ if(!reduced)requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+}catch(e){}})();
+</script>
+{% endblock %}
+<nav><div class="wrap"><a class="logo" href="/"><i></i>WardWatch</a>
+<div class="links"><a href="/">Report</a><a href="/track">Track complaint</a><a href="/video">Video scan</a><a href="/staff">Ward staff</a><a href="#" id="inst" style="display:none;color:#f5c518">Install app</a></div></div></nav>
+{% block content %}{% endblock %}
+<footer><div class="wrap"><b>WardWatch</b> - AI-powered pothole and civic complaint filing system. Diploma in AI and ML, Marathwada Mitra Mandal's Polytechnic, Thergaon. AI-assisted tool: always verify before sending.</div></footer>
+{% block scripts %}{% endblock %}
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+var dp;addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;document.getElementById('inst').style.display='inline';});
+document.getElementById('inst').onclick=function(ev){ev.preventDefault();if(dp)dp.prompt();};
+</script>
+</body></html>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap">
+<div class="bar"><div class="done">Photo</div><div class="done">Detect</div><div class="on">Review</div><div>Submit</div></div>
+<div class="stats">
+<div class="stat"><small>Potholes found</small><b>{{ r.count }}</b></div>
+<div class="stat"><small>Area covered in photo</small><b>{{ r.area }}%</b></div>
+<div class="stat"><small>Average confidence</small><b>{{ r.conf }}%</b></div>
+<div class="stat"><small>Severity</small><b class="{{ r.level }}">{{ r.level }}</b>
+<div class="meter"><i class="a"></i><i class="{{ 'b' if r.level in ['Medium','High'] }}"></i><i class="{{ 'c' if r.level=='High' }}"></i></div></div>
+</div>
+{% if r.dups %}<p class="warn"><b>Similar report nearby.</b> Open report(s) already filed within 60 m:
+{% for d in r.dups %}<a href="/track?tid={{ d.tid }}">{{ d.tid }}</a> ({{ d.status }}){% if not loop.last %}, {% endif %}{% endfor %}.
+You can still submit, but a repeat report may not be needed.</p>{% endif %}
+<div class="card"><h2>1. Check the detection</h2><p class="sub">{{ r.summary }}</p>
+<div class="cmp">
+<figure><figcaption>Your photo</figcaption><img src="/orig/{{ r.uid }}" alt="Original photo"></figure>
+<figure><figcaption>Marked by WardWatch</figcaption><img src="/img/{{ r.uid }}" alt="Photo with detected potholes outlined in red"></figure>
+</div>
+<p class="note">Severity is a relative guide from one photo, not an engineer's assessment. If a marked area is not a pothole, fix the letter or start again.</p></div>
+<div class="card"><h2>2. Edit your complaint</h2><p class="sub">Add your name and contact before submitting.</p>
+<form method="post" action="/submit">
+{% for k in ['uid','location','lat','lon','ward','summary','lang','ward_email'] %}<input type="hidden" name="{{ k }}" value="{{ r[k] if r[k] is not none else '' }}">{% endfor %}
+{% if r.level == 'Not detected' %}
+<p class="warn">No pothole was detected, so choose the severity yourself.</p>
+<label for="level">Severity</label><select id="level" name="level"><option>Low</option><option selected>Medium</option><option>High</option></select>
+{% else %}<input type="hidden" name="level" value="{{ r.level }}">{% endif %}
+<label for="send_email" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="send_email" name="send_email" value="1" style="width:auto"> Also email this complaint (with photo) to the ward office email I entered</label>
+<label for="text">Complaint text</label>
+<textarea id="text" name="text">{{ r.text }}</textarea>
+<div class="actions"><button type="submit">Submit complaint and get tracking ID</button><a class="btn ghost" href="/">Start over</a></div>
+</form>
+<form method="post" action="/delete/{{ r.uid }}"><button class="ghost" type="submit">Delete my photo</button></form></div>
+</main>{% endblock %}

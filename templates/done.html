@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap" style="padding-top:30px">
+<div class="bar"><div class="done">Photo</div><div class="done">Detect</div><div class="done">Review</div><div class="on">Submitted</div></div>
+<div class="card"><h2>Your complaint is submitted</h2><p class="sub">Keep this tracking ID. It lets you check the repair status any time.</p>
+<div class="tid">{{ tid }}</div>
+{% if mail_msg %}<p class="note">{{ mail_msg }}</p>{% endif %}
+<div class="actions">
+<a class="btn" href="/letter/{{ tid }}" target="_blank">Open letter / Save as PDF</a>
+{% if ward_email %}<a class="btn ghost" href="mailto:{{ ward_email }}?subject=Pothole complaint {{ tid }} - {{ location|urlencode }}&body={{ text|urlencode }}">Open email to ward office</a>{% endif %}
+<a class="btn ghost" href="/track?tid={{ tid }}">Track status</a>
+</div>
+<p class="sub" style="margin-top:12px">In the letter page choose Save as PDF in the print window. If you email the ward office, attach that PDF.</p>
+<div class="actions"><form method="post" action="/delete/{{ uid }}"><button class="ghost" type="submit">Delete my report and photos</button></form><a class="btn ghost" href="/">New report</a></div>
+</div></main>{% endblock %}

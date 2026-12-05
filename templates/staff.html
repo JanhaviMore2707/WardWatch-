@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}WardWatch - ward staff dashboard{% endblock %}
+{% block bc %}light{% endblock %}
+{% block scene %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<main class="wrap">
+<div class="actions" style="justify-content:space-between;margin-top:24px"><div><h2 style="font-size:1.8rem">Ward staff dashboard</h2>
+<p class="sub">Reports sorted by severity. Verify each one on site before action.</p></div>
+<div class="actions"><a class="btn ghost" href="/staff/logout" style="margin:0">Log out</a><a class="btn ghost" href="/staff/export.csv" style="margin:0">Export CSV</a>
+<form method="post" action="/staff/sample">{% if rows|selectattr('demo')|list|length %}<input type="hidden" name="action" value="clear"><button class="ghost" style="margin:0">Remove sample data</button>
+{% else %}<button style="margin:0">Load sample data</button>{% endif %}</form></div></div>
+<div class="kpis">
+<div class="stat"><small>Total reports</small><b>{{ rows|length }}</b></div>
+<div class="stat"><small>High severity</small><b class="High">{{ sev.High }}</b></div>
+<div class="stat"><small>Pending</small><b>{{ stat.Pending }}</b></div>
+<div class="stat"><small>Repaired</small><b class="Low">{{ stat.Repaired }}</b></div>
+<div class="stat"><small>Avg. days to repair</small><b>{{ avg_days if avg_days is not none else '-' }}</b></div>
+</div>
+{% if not rows %}<div class="card"><b>No reports yet.</b> Submit one from the citizen page, or click <b>Load sample data</b> above to fill the dashboard for your demo.</div>
+{% else %}
+<div class="card"><h2>Reports on the map</h2><p class="sub">Red = High, orange = Medium, green = Low. Click a dot for details.</p><div id="smap"></div></div>
+{% if hotspots %}<div class="card"><h2>Top hotspots</h2><p class="sub">Open reports grouped within 150 m. Score = High 3, Medium 2, Low 1. Fix these first.</p>
+<table style="width:100%;border-collapse:collapse"><tr style="text-align:left"><th>#</th><th>Area</th><th>Open reports</th><th>High</th><th>Score</th></tr>
+{% for h in hotspots %}<tr style="border-top:1px solid #ddd"><td>{{ loop.index }}</td><td>{{ h.name }}</td><td>{{ h.count }}</td><td>{{ h.high }}</td><td><b>{{ h.score }}</b></td></tr>{% endfor %}</table></div>{% endif %}
+<div class="charts">
+<div class="card"><h2>By severity</h2><canvas id="c1"></canvas></div>
+<div class="card"><h2>By status</h2><canvas id="c2"></canvas></div>
+<div class="card"><h2>Reports per day</h2><canvas id="c3"></canvas></div>
+</div>
+<h2 style="margin:26px 0 12px">All reports</h2>
+<div class="grid">{% for r in rows %}
+<article class="rep"><img src="/img/{{ r.uid }}" alt="Reported pothole at {{ r.location }}">
+<div><span class="tag {{ r.level }}">{{ r.level }}</span><span class="tag s">{{ r.tid }}</span>{% if r.demo %}<span class="tag s">Sample data</span>{% endif %}
+<h3>{{ r.location or 'Location not given' }}</h3><p>{{ r.ward or 'Ward not given' }} - {{ r.created }}</p><p>{{ r.summary }}</p>
+<form method="post" action="/staff/status"><input type="hidden" name="uid" value="{{ r.uid }}">
+<label for="s{{ loop.index }}">Status</label>
+<select id="s{{ loop.index }}" name="status" onchange="this.form.submit()">{% for s in statuses %}<option {{ 'selected' if s==r.status }}>{{ s }}</option>{% endfor %}</select></form>
+</div></article>{% endfor %}</div>
+{% endif %}
+</main>{% endblock %}
+{% block scripts %}{% if rows %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+var pts={{ pts|tojson }},col={High:'#d23b2f',Medium:'#e07b12',Low:'#2f8a4a'};
+if(window.L){var m=L.map('smap').setView([18.62,73.78],12);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(m);
+ var g=[];pts.forEach(function(p){L.circleMarker([p.lat,p.lon],{radius:10,color:'#111',weight:1,fillColor:col[p.level]||'#777',fillOpacity:.9}).addTo(m)
+  .bindPopup('<b>'+p.tid+'</b> ('+p.level+')<br>'+p.location+'<br>Status: '+p.status+'<br><img src="/img/'+p.uid+'" width="160">');g.push([p.lat,p.lon]);});
+ var hs={{ hotspots|tojson }};hs.forEach(function(h,i){L.circle([h.lat,h.lon],{radius:150,color:'#d23b2f',weight:2,fillOpacity:.12,dashArray:'4'}).addTo(m).bindTooltip('Hotspot #'+(i+1)+': '+h.name+' ('+h.count+')');});
+ if(g.length)m.fitBounds(g,{padding:[30,30]});}
+if(window.Chart){
+ new Chart(c1,{type:'doughnut',data:{labels:['High','Medium','Low'],datasets:[{data:[{{ sev.High }},{{ sev.Medium }},{{ sev.Low }}],backgroundColor:['#d23b2f','#e07b12','#2f8a4a']}]}});
+ new Chart(c2,{type:'bar',data:{labels:['Pending','Verified','Repaired'],datasets:[{data:[{{ stat.Pending }},{{ stat.Verified }},{{ stat.Repaired }}],backgroundColor:['#777','#f5c518','#2f8a4a']}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+ new Chart(c3,{type:'line',data:{labels:{{ days.keys()|list|tojson }},datasets:[{data:{{ days.values()|list|tojson }},borderColor:'#15171a',backgroundColor:'#f5c518',tension:.3,fill:true}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});}
+</script>{% endif %}{% endblock %}

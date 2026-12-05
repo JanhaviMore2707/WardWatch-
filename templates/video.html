@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap" style="padding-top:30px"><div class="card"><h2>Video scan</h2>
+<p class="sub">Upload a short video of a road (phone or dashcam). WardWatch checks up to 40 frames spread across the video and shows the frames with the most potholes.</p>
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+{% if not model %}<p class="note">AI model not loaded, so nothing can be detected yet.</p>{% endif %}
+<form method="post" action="/video" enctype="multipart/form-data" onsubmit="var b=document.getElementById('vb');b.textContent='Analysing video... please wait';b.disabled=true">
+<input type="file" name="video" accept="video/*" required aria-label="Video file">
+<label for="vc">Sensitivity (lower finds more)</label><input id="vc" type="range" name="conf" min="0.1" max="0.6" step="0.05" value="0.25" style="width:100%">
+<button id="vb" type="submit">Analyse video</button></form>
+<p class="sub" style="margin-top:10px">Tip: keep videos under 1 minute. Analysis takes about 20-60 seconds.</p></div>
+{% if summary %}
+<div class="stats" style="margin-top:18px">
+<div class="stat"><small>Frames checked</small><b>{{ summary.checked }}</b></div>
+<div class="stat"><small>Frames with potholes</small><b>{{ summary.hit }} ({{ summary.pct }}%)</b></div>
+<div class="stat"><small>Most in one frame</small><b>{{ summary.max_in_frame }}</b></div>
+<div class="stat"><small>Video length</small><b>{{ summary.seconds }} s</b></div></div>
+{% if shots %}<div class="card" style="margin-top:18px"><h2>Best detections</h2><div class="grid">
+{% for s in shots %}<figure><img src="/vframe/{{ s.name }}" alt="Frame at {{ s.t }} seconds with potholes marked" style="width:100%;border-radius:10px"><figcaption>At {{ s.t }} s - {{ s.n }} pothole(s)</figcaption></figure>{% endfor %}</div>
+<p class="note">Found a pothole you want to report? Take a photo at that spot and use the Report page.</p></div>
+{% else %}<div class="card" style="margin-top:18px"><b>No potholes found in this video.</b> Try a lower sensitivity, or a clearer video.</div>{% endif %}
+{% endif %}</main>{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="wrap" style="padding-top:30px"><div class="card"><h2>Track your complaint</h2><p class="sub">Enter the tracking ID you received, for example WW-0001.</p>
+<form method="get" action="/track" class="actions"><input type="text" name="tid" value="{{ tid }}" placeholder="WW-0001" style="max-width:260px" aria-label="Tracking ID"><button type="submit" style="margin-top:0">Check status</button></form>
+{% if tid and not r %}<p class="err">No complaint found with ID {{ tid }}.</p>{% endif %}
+{% if r %}
+{% set idx = statuses.index(r.status) %}
+<div class="tl">{% for s in statuses %}<div class="{{ 'c' if loop.index0==idx else 'd' if loop.index0<idx else '' }}">{{ s }}</div>{% endfor %}</div>
+<div class="cmp"><div><p><b>{{ r.tid }}</b> <span class="tag {{ r.level }}">{{ r.level }}</span></p>
+<p><b>Location:</b> {{ r.location or 'Not given' }}<br><b>Ward:</b> {{ r.ward or 'Not given' }}<br><b>Filed:</b> {{ r.created }}<br>{% if r.repaired_at %}<b>Repaired:</b> {{ r.repaired_at }}<br>{% endif %}<b>Detail:</b> {{ r.summary }}</p>
+<p class="sub">Pending: received. Verified: ward staff confirmed it. Repaired: work completed.</p></div>
+<img src="/img/{{ r.uid }}" alt="Reported pothole" style="width:100%;border-radius:10px"></div>
+{% endif %}</div></main>{% endblock %}

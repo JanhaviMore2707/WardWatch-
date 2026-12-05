@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<main class="wrap">
+<section class="home">
+<div>
+<span class="kicker">AI &middot; Computer vision &middot; Civic tech</span>
+<h1>See a pothole?<br>Scan it. File it. Track it.</h1>
+<p class="lead">WardWatch detects the pothole in your photo, rates how serious it is, and writes the complaint for your ward office in English, Hindi or Marathi.</p>
+<div class="chips"><span>YOLO detection</span><span>Severity rating</span><span>Duplicate check</span><span>Tracking ID</span><span>Works as an app</span></div>
+</div>
+<form class="card" method="post" action="/analyze" enctype="multipart/form-data" id="f">
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+{% if deleted %}<p class="note">Your report, photo and files were deleted.</p>{% endif %}
+{% if not model %}<p class="note">AI model not loaded yet (model/best.pt missing). You can still draft a complaint and choose severity yourself.</p>{% endif %}
+<label class="viewfinder" for="photo">
+<span class="cn a"></span><span class="cn b"></span><span class="cn c"></span><span class="cn d"></span>
+<span class="vf-empty" id="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+<b>Tap to scan a pothole</b><small>Open camera or choose from gallery</small></span>
+<img id="prev" alt="Preview of the chosen photo"><span id="beam"></span>
+<input class="vh" id="photo" type="file" name="photo" accept="image/*" capture="environment" required>
+</label>
+<div class="seg" role="radiogroup" aria-label="Complaint language">
+<input type="radio" name="lang" id="l1" value="en" checked><label for="l1">English</label>
+<input type="radio" name="lang" id="l2" value="hi"><label for="l2">हिंदी</label>
+<input type="radio" name="lang" id="l3" value="mr"><label for="l3">मराठी</label></div>
+<div class="row"><input id="location" type="text" name="location" placeholder="Where is it? Street or landmark" aria-label="Location">
+<button type="button" class="ghost" id="loc">Locate me</button></div>
+<input type="hidden" name="lat" id="lat"><input type="hidden" name="lon" id="lon">
+<details id="more"><summary>More options: map pin, ward office, email</summary>
+<div id="map"></div>
+<div class="two"><div><label for="ward">Ward office</label><input id="ward" type="text" name="ward" placeholder="e.g. Thergaon ward office, PCMC"></div>
+<div><label for="ward_email">Ward office email</label><input id="ward_email" type="text" name="ward_email" placeholder="Optional"></div></div>
+</details>
+<div style="margin:10px 0"><label for="conf">Detection sensitivity: <b id="cv">Normal</b></label>
+<input id="conf" type="range" name="conf" min="0.1" max="0.6" step="0.05" value="0.25" style="width:100%" oninput="document.getElementById('cv').textContent=this.value<0.2?'High (finds more, may over-mark)':this.value>0.35?'Strict (fewer false marks)':'Normal'"></div>
+<button type="submit" class="go" id="go" disabled>Analyse photo</button>
+</form>
+</section>
+<div class="steps">
+<div class="step"><b>1. Scan</b><span>Photograph the pothole safely.</span></div>
+<div class="step"><b>2. Detect</b><span>AI outlines each pothole.</span></div>
+<div class="step"><b>3. Review</b><span>Check marks, edit the letter.</span></div>
+<div class="step"><b>4. Track</b><span>Get an ID, follow the repair.</span></div>
+</div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var p=document.getElementById('photo'),go=document.getElementById('go');
+p.onchange=function(){var f=p.files[0];if(!f)return;var i=document.getElementById('prev');i.src=URL.createObjectURL(f);i.style.display='block';
+ document.getElementById('empty').style.display='none';document.getElementById('beam').style.display='block';go.disabled=false;};
+document.getElementById('f').onsubmit=function(){go.textContent='Analysing photo...';go.disabled=true;};
+var map=null,mk=null;
+function setPt(a,o){document.getElementById('lat').value=a.toFixed(6);document.getElementById('lon').value=o.toFixed(6);
+ if(map){if(mk)mk.setLatLng([a,o]);else mk=L.marker([a,o]).addTo(map);}}
+if(window.L){map=L.map('map').setView([18.62,73.77],12);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+ map.on('click',function(e){setPt(e.latlng.lat,e.latlng.lng);});
+ document.getElementById('more').addEventListener('toggle',function(){setTimeout(function(){map.invalidateSize();},50);});}
+document.getElementById('loc').onclick=function(){
+ if(!navigator.geolocation){alert('Location is not available in this browser.');return;}
+ navigator.geolocation.getCurrentPosition(function(g){setPt(g.coords.latitude,g.coords.longitude);
+  var l=document.getElementById('location');if(!l.value)l.value='Current location';if(map)map.setView([g.coords.latitude,g.coords.longitude],17);},
+  function(){alert('Could not get your location. Type it instead, or allow location access.');});};
+</script>{% endblock %}
